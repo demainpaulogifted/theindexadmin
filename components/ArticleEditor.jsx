@@ -471,30 +471,41 @@ async function createCategory() {
           const response = await fetch(`/api/posts/${saved.id}/publish`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-          })
+          });
 
-          const result = await response.json()
+          const result = await response.json();
 
           if (!response.ok || !result.success) {
-            console.error("PITNEX task creation failed:", result)
-            setMessage(
-              "Article published, but PITNEX task creation failed."
-            )
-          } else {
-            setMessage(
-              result.taskCreated
-                ? "Article published and PITNEX task created."
-                : "Article published. PITNEX task already exists."
-            )
+            throw new Error(result.error || "Publishing failed.");
           }
-        } catch (taskError) {
-          console.error("PITNEX task connection failed:", taskError)
-          setMessage(
-            "Article published, but PITNEX task connection failed."
-          )
+
+          const messages = ["Article published to Supabase."];
+
+          if (result.githubSynced) {
+            messages.push(
+              `GitHub updated: ${result.githubFile} (${result.githubBranch}).`
+            );
+          } else {
+            messages.push(
+              `GitHub sync failed: ${result.githubWarning || "Unknown error."}`
+            );
+          }
+
+          if (result.taskCreated) {
+            messages.push("PITNEX task created.");
+          } else if (result.taskWarning) {
+            messages.push(result.taskWarning);
+          } else {
+            messages.push("PITNEX task already exists.");
+          }
+
+          setMessage(messages.join(" "));
+        } catch (publishError) {
+          console.error("Article publishing failed:", publishError);
+          setError(publishError.message || "Article publishing failed.");
         }
       } else {
-        setMessage("Article saved successfully.")
+        setMessage("Article saved successfully.");
       }
 
       // Keep local form in sync with what we just saved
