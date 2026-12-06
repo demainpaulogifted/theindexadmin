@@ -89,6 +89,8 @@ async function syncArticleToGitHub(supabase, post) {
     excerpt: post.excerpt || "",
     content_html: post.content_html || "",
     featured_image: post.featured_image || null,
+    featured_image_alt: post.featured_image_alt || "",
+    brands: Array.isArray(post.brands) ? post.brands : [],
     seo_title: post.seo_title || null,
     meta_description: post.meta_description || null,
     canonical_url: post.canonical_url || null,
