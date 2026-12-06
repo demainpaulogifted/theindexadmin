@@ -9,6 +9,8 @@ const EMPTY_FORM = {
   excerpt: "",
   content_html: "",
   featured_image: "",
+  featured_image_alt: "",
+  brands: "",
   seo_title: "",
   meta_description: "",
   canonical_url: "",
@@ -23,6 +25,28 @@ function makeSlug(value) {
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
+}
+
+function buildBrandRecords(value, existingBrands = []) {
+  return value
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .filter((name, index, names) =>
+      names.findIndex((item) => item.toLowerCase() === name.toLowerCase()) === index
+    )
+    .map((name) => {
+      const slug = makeSlug(name)
+      const existing = existingBrands.find((brand) => {
+        if (typeof brand === "string") return makeSlug(brand) === slug
+        return (brand?.slug || makeSlug(brand?.name || "")) === slug
+      })
+      return {
+        name,
+        slug,
+        aliases: Array.isArray(existing?.aliases) ? existing.aliases : [],
+      }
+    })
 }
 
 function getPublicSiteUrl() {
@@ -57,6 +81,13 @@ export default function ArticleEditor({
           excerpt: initialArticle.excerpt || "",
           content_html: initialArticle.content_html || "",
           featured_image: initialArticle.featured_image || "",
+          featured_image_alt: initialArticle.featured_image_alt || "",
+          brands: Array.isArray(initialArticle.brands)
+            ? initialArticle.brands
+                .map((brand) => typeof brand === "string" ? brand : brand?.name)
+                .filter(Boolean)
+                .join(", ")
+            : "",
           seo_title: initialArticle.seo_title || "",
           meta_description: initialArticle.meta_description || "",
           canonical_url: initialArticle.canonical_url || "",
@@ -392,6 +423,8 @@ async function createCategory() {
         excerpt: form.excerpt.trim() || null,
         content_html: finalContent,
         featured_image: form.featured_image.trim() || null,
+        featured_image_alt: form.featured_image_alt.trim() || null,
+        brands: buildBrandRecords(form.brands, initialArticle?.brands || []),
         status,
         published_at: status === "PUBLISHED" ? now : null,
         seo_title: form.seo_title.trim() || null,
@@ -664,7 +697,7 @@ async function createCategory() {
           {form.featured_image && (
             <img
               src={form.featured_image}
-              alt="Featured"
+              alt={form.featured_image_alt || form.title || "Article featured image"}
               style={{
                 display: "block",
                 width: "100%",
@@ -675,6 +708,32 @@ async function createCategory() {
               }}
             />
           )}
+
+          <label style={{ display: "block", marginTop: "14px" }}>
+            <strong>Featured Image Alt Text</strong>
+            <input
+              value={form.featured_image_alt}
+              onChange={(e) => updateField("featured_image_alt", e.target.value)}
+              placeholder="Describe what is visible in the featured image"
+              style={{ width: "100%", marginTop: "8px" }}
+            />
+            <small className="muted">
+              Describe the image clearly for accessibility and image search.
+            </small>
+          </label>
+
+          <label style={{ display: "block", marginTop: "14px" }}>
+            <strong>Brands Mentioned</strong>
+            <input
+              value={form.brands}
+              onChange={(e) => updateField("brands", e.target.value)}
+              placeholder="e.g. Nike, Adidas, Apple"
+              style={{ width: "100%", marginTop: "8px" }}
+            />
+            <small className="muted">
+              Enter real brand names separated by commas. Do not add brands that the article does not discuss.
+            </small>
+          </label>
         </section>
 {/* ARTICLE CONTENT — fixed editor + HTML toggle */}
         <section className="card">
