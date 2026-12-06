@@ -156,7 +156,7 @@ export async function POST(request, { params }) {
       );
     }
 
-    const { id } = params || {};
+    const { id } = await params;
     if (!id) {
       return NextResponse.json({ success: false, error: "Post ID is required." }, { status: 400 });
     }
